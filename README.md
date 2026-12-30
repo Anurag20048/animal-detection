@@ -1,91 +1,56 @@
-# Animal Detection & Re-Identification System
+# Animal Detection & Re-Identification
 
-> A computer-vision system for detecting animals, tracking them across video frames, and assigning persistent visual identities.
+A computer vision application that detects animals in video, follows them across frames and compares sightings using visual features.
 
-## 🚀 Overview
-This project combines object detection, multi-object tracking, and visual feature extraction to create an end-to-end animal monitoring workflow. It processes images, video, and camera streams and presents detection, identity, history, analytics, and reporting through a web interface.
+**Tech stack**  Ultralytics YOLO · ByteTrack · PyTorch · OpenCV · FastAPI · Django
 
-## 📸 Demo
-![Dashboard interface preview](docs/dashboard-preview.svg)
+## What to try
 
-## ✨ Features
-- YOLO-based animal detection
-- ByteTrack object tracking
-- Persistent animal IDs
-- ResNet50 visual embeddings
-- Cosine-similarity matching
-- Camera registry and detection metadata
-- Animal profiles and history
-- FastAPI backend with Django models/admin
-- Web dashboard
-- Image, webcam, and video workflows
-- CSV/PDF reporting
-- Automated regression tests and CI
+Load a video or camera stream and inspect the animal IDs across consecutive frames. Use the dashboard to review detection history, animal profiles and reports.
 
-## 🛠️ Tech Stack
-Python · YOLO/Ultralytics · PyTorch · TorchVision · OpenCV · ByteTrack · FastAPI · Django · SQLite · HTML/CSS/JavaScript · Bootstrap · Chart.js · Pytest · GitHub Actions
+![Dashboard preview](docs/dashboard-preview.svg)
 
-## 📦 Installation
-```bash
+## How it works
+
+The [detection service](backend/services/detection_service.py) calls the [YOLO detector](backend/models/detector.py) with persistent tracking enabled. ByteTrack associates detections between frames. The [animal service](backend/services/animal_service.py) manages sighting records and identity matching.
+
+A tracking ID links observations within a sequence. Visual similarity helps compare separate sightings, where identity remains an estimate.
+
+## Run locally
+
+Use Python 3.11 with the Windows launcher. Start the API in the first terminal. Use Git and Windows Command Prompt.
+
+```cmd
 git clone https://github.com/Anurag20048/animal-detection.git
 cd animal-detection
-python -m venv .venv
-```
-
-Windows:
-```powershell
-.\.venv\Scripts\Activate.ps1
-pip install -r backend/requirements.txt
-```
-
-## ▶️ Usage
-```bash
+py -3.11 -m venv .venv
+call .venv\Scripts\activate.bat
+python -m pip install -r backend\requirements.txt
 cd backend
-uvicorn app:app --reload
+python -m uvicorn app:app --reload
 ```
 
-Serve the dashboard:
-```bash
-python -m http.server 5500 --directory frontend
+Start the dashboard in a **second terminal at the repository root**.
+
+```cmd
+.venv\Scripts\python.exe -m http.server 5500 --bind 127.0.0.1 --directory frontend
 ```
 
-## 📁 Project Structure
-```text
-animal-detection/
-├── backend/
-│   ├── api/
-│   ├── models/
-│   ├── services/
-│   ├── database/
-│   ├── animals/
-│   └── identification/
-├── frontend/
-├── tests/
-├── scripts/
-├── docs/
-└── README.md
+Open [the dashboard](http://127.0.0.1:5500/). It expects the API at `http://127.0.0.1:8000`. Check [the environment example](backend/.env.example) for the weights path, tracker and camera settings.
+
+## Verification
+
+Run the [regression suite](.github/workflows/ci.yml) from the repository root.
+
+```cmd
+.venv\Scripts\python.exe -m pip install pytest
+.venv\Scripts\python.exe -m pytest -q
 ```
 
-## 🔧 Configuration
-Use the environment settings documented in `backend/.env.example`, including model and camera configuration.
+## Scope and limitations
 
-## 🧪 Running Tests
-```bash
-pytest -q
-```
+Occlusion, similar-looking animals and camera changes can cause identity switches. Regression tests alone cannot establish detection accuracy or tracking speed. See the [license](LICENSE) for repository terms.
 
-## 🗺️ Roadmap
-- [ ] Expand animal-specific model training
-- [ ] Add benchmark datasets and metrics
-- [ ] Add advanced monitoring and alerts
-- [ ] Cloud deployment
+## Author
 
-## 🤝 Contributing
-Pull requests are welcome. For major changes, open an issue first.
-
-## 📄 License
-See the `LICENSE` file.
-
-## 👤 Author
-**Anurag Pareek**
-- GitHub: https://github.com/Anurag20048
+[Anurag Pareek](https://github.com/Anurag20048)
