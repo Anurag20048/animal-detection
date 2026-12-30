@@ -388,7 +388,9 @@ def detect_image(
     if ext not in {".jpg", ".jpeg", ".png", ".bmp"}:
         raise HTTPException(status_code=400, detail="Only image uploads are supported.")
 
-    contents = file.file.read()
+    contents = file.file.read(15 * 1024**2 + 1)
+    if not contents or len(contents) > 15 * 1024**2:
+        raise HTTPException(status_code=413, detail="Image is empty or exceeds 15 MiB.")
     nparr = np.frombuffer(contents, np.uint8)
     frame = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if frame is None:
@@ -400,11 +402,12 @@ def detect_image(
     annotated = frame.copy()
     items = []
     for detection in detections:
-        label = f"{detection.animal_type} {int(detection.confidence * 100)}%"
+        label = f"{detection.class_name} {int(detection.confidence * 100)}%"
         draw_detection(annotated, detection.bbox, label)
         items.append(
             {
                 "animal_type": detection.animal_type,
+                "class_name": detection.class_name,
                 "confidence": detection.confidence,
                 "bbox": detection.bbox,
                 "tracking_id": detection.tracking_id,
@@ -451,27 +454,12 @@ def start_detection(payload: StartDetectionRequest) -> Dict[str, Any]:
         show_window=payload.show_window,
     )
 
-    camera_source = runtime.settings.parse_source(
-        payload.source if payload.source is not None else runtime.settings.default_camera_source
-    )
-    if not _video_streamer.is_running():
-        processor = FrameProcessor(
-            settings=runtime.settings,
-            animal_service=runtime.animal_service,
-            alert_service=runtime.alert_service,
-        )
-        _video_streamer.start(camera_source=camera_source, frame_fn=processor.process_frame)
-
     return res
 
 
 @app.post("/stop-detection")
 def stop_detection() -> Dict[str, Any]:
     runtime = get_runtime()
-    try:
-        _video_streamer.stop()
-    except Exception:
-        pass
     return runtime.detection_service.stop()
 
 
@@ -570,12 +558,12 @@ def video_feed() -> object:
     def iter_frames():
         last_ts = 0.0
         while True:
-            if not _video_streamer.is_running():
+            if not get_runtime().detection_service.is_running():
                 import time
                 time.sleep(0.1)
                 continue
-            jpg = _video_streamer.get_latest_jpeg()
-            ts = _video_streamer.get_latest_timestamp()
+            jpg = get_runtime().detection_service.get_latest_jpeg()
+            ts = get_runtime().detection_service.get_latest_timestamp()
             if jpg is None or ts == last_ts:
                 import time
                 time.sleep(0.02)
@@ -594,7 +582,7 @@ def video_feed() -> object:
 
 @app.get("/latest-detection-image")
 def latest_detection_image() -> Response:
-    jpg = _video_streamer.get_latest_jpeg()
+    jpg = get_runtime().detection_service.get_latest_jpeg()
     if jpg is None:
         return Response(status_code=204)
     return Response(content=jpg, media_type="image/jpeg")

@@ -58,3 +58,11 @@ htmlcov/
 *.safetensors
 # Keep YOLO weights only when intentionally committed
 # *.pt
+
+# Enhanced monitor local data
+monitor_data/
+animal_data/
+runs/
+datasets/
+reports/metrics.json
+diagnosis.txt

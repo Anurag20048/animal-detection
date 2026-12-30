@@ -27,13 +27,7 @@ def open_video_capture(source: Union[str, int, None]) -> cv2.VideoCapture:
 def _is_capture_working(capture: cv2.VideoCapture) -> bool:
     if not capture or not capture.isOpened():
         return False
-    ok, frame = capture.read()
-    if not ok or frame is None:
-        try:
-            capture.release()
-        except Exception:
-            pass
-        return False
+    # Avoid consuming the first frame just to check capture availability.
     return True
 
 

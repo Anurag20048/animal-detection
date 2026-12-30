@@ -1,4 +1,5 @@
 import threading
+import time
 from typing import Any, Dict, List, Optional, Union
 
 import cv2
@@ -34,6 +35,9 @@ class DetectionService:
         self.processed_frames = 0
         self.last_error: Optional[str] = None
         self._lock = threading.RLock()
+        self._latest_jpeg = None
+        self._latest_timestamp = 0.0
+        self._model_lock = threading.RLock()
 
     def start(
         self,
@@ -44,7 +48,7 @@ class DetectionService:
             source if source is not None else self.settings.default_camera_source
         )
         with self._lock:
-            if self.running:
+            if self.running or (self.thread and self.thread.is_alive()):
                 return {
                     "started": False,
                     "message": "Detection is already running.",
@@ -52,6 +56,9 @@ class DetectionService:
                 }
 
             self.source = parsed_source
+            self.processed_frames = 0
+            self._latest_jpeg = None
+            self._latest_timestamp = 0.0
             self.last_error = None
             self.stop_event.clear()
             self.thread = threading.Thread(
@@ -72,8 +79,10 @@ class DetectionService:
         if self.thread and self.thread.is_alive():
             self.thread.join(timeout=5)
         with self._lock:
-            self.running = False
-        return {"stopped": True, "message": "Detection stopped."}
+            alive = bool(self.thread and self.thread.is_alive())
+            if not alive:
+                self.running = False
+        return {"stopped": not alive, "message": "Cancellation requested." if alive else "Detection stopped."}
 
     def run(
         self,
@@ -86,7 +95,10 @@ class DetectionService:
         self.source = parsed_source
 
         try:
-            self._ensure_models()
+            with self._model_lock:
+                self._ensure_models()
+                if hasattr(self.detector.model, "predictor"):
+                    self.detector.model.predictor = None
         except Exception as exc:
             self.last_error = str(exc)
             self.alert_service.create_alert(
@@ -115,6 +127,7 @@ class DetectionService:
                 severity="critical",
                 metadata={"source": str(parsed_source)},
             )
+            capture.release()
             return
 
         fps_counter = FPSCounter()
@@ -156,10 +169,11 @@ class DetectionService:
 
                 self.processed_frames += 1
                 frame = enhance_frame(frame)
-                detections = self.detector.track_frame(
-                    frame,
-                    confidence_threshold=self.settings.confidence_threshold,
-                )
+                with self._model_lock:
+                    detections = self.detector.track_frame(
+                        frame,
+                        confidence_threshold=self.settings.confidence_threshold,
+                    )
                 self.last_fps = fps_counter.update()
 
                 for detection in detections:
@@ -199,6 +213,11 @@ class DetectionService:
                     draw_detection(frame, detection.bbox, label)
 
                 draw_hud(frame, self.last_fps, str(parsed_source))
+                ok_jpg, encoded = cv2.imencode(".jpg", frame)
+                if ok_jpg:
+                    with self._lock:
+                        self._latest_jpeg = encoded.tobytes()
+                        self._latest_timestamp = time.time()
                 if show_window:
                     cv2.imshow(window_name, frame)
                     if cv2.waitKey(1) & 0xFF == ord("q"):
@@ -233,6 +252,17 @@ class DetectionService:
                 metadata={"last_error": self.last_error},
             )
 
+    def is_running(self):
+        return bool(self.running or (self.thread and self.thread.is_alive()))
+
+    def get_latest_jpeg(self):
+        with self._lock:
+            return self._latest_jpeg
+
+    def get_latest_timestamp(self):
+        with self._lock:
+            return self._latest_timestamp
+
     def stats(self) -> Dict[str, Any]:
         return {
             "running": self.running,
@@ -248,17 +278,22 @@ class DetectionService:
         frame: np.ndarray,
         confidence_threshold: Optional[float] = None,
     ) -> List[Any]:
-        self._ensure_models()
         frame = enhance_frame(frame)
         threshold = confidence_threshold if confidence_threshold is not None else self.settings.confidence_threshold
-        return self.detector.predict_frame(frame, confidence_threshold=threshold)
+        with self._model_lock:
+            if self.is_running():
+                raise RuntimeError("Stop active tracking before independent image inference.")
+            self._ensure_detector()
+            return self.detector.predict_frame(frame, confidence_threshold=threshold)
 
-    def _ensure_models(self) -> None:
+    def _ensure_detector(self) -> None:
         if self.detector is None:
             self.detector = YOLOAnimalDetector(
                 model_path=self.settings.yolo_model_path,
                 tracker_config=self.settings.yolo_tracker_config,
             )
+    def _ensure_models(self) -> None:
+        self._ensure_detector()
         if self.embedding_model is None:
             self.embedding_model = ResNet50EmbeddingModel(
                 use_pretrained=self.settings.resnet_pretrained

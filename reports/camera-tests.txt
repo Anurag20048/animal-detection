@@ -1,0 +1,23 @@
+/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_browser_frame (test_monitor.ApiTests.test_browser_frame) ... ok
+test_busy_conflict (test_monitor.ApiTests.test_busy_conflict) ... ok
+test_camera_error_recovery (test_monitor.ApiTests.test_camera_error_recovery) ... ok
+test_empty_routes (test_monitor.ApiTests.test_empty_routes) ... ok
+test_image_success_with_double (test_monitor.ApiTests.test_image_success_with_double) ... ok
+test_invalid_file (test_monitor.ApiTests.test_invalid_file) ... ok
+test_missing_asset_and_session (test_monitor.ApiTests.test_missing_asset_and_session) ... ok
+test_origin_and_host (test_monitor.ApiTests.test_origin_and_host) ... ok
+test_retention (test_monitor.ApiTests.test_retention) ... ok
+test_settings_validation (test_monitor.ApiTests.test_settings_validation) ... ok
+test_image_decode (test_monitor.CoreTests.test_image_decode) ... ok
+test_no_id_is_not_unique (test_monitor.CoreTests.test_no_id_is_not_unique) ... ok
+test_options (test_monitor.CoreTests.test_options) ... ok
+test_persistence_and_dedup (test_monitor.CoreTests.test_persistence_and_dedup) ... ok
+test_rules_cooldown (test_monitor.CoreTests.test_rules_cooldown) ... ok
+test_tracking_not_repeated (test_monitor.CoreTests.test_tracking_not_repeated) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.402s
+
+OK

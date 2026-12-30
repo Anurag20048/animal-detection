@@ -1,4 +1,5 @@
 import os
+import secrets
 from pathlib import Path
 from typing import Any, Dict, List, Union
 
@@ -34,7 +35,7 @@ class Settings:
         self.full_image_dir = self.animal_data_dir / "full_images"
         self.embedding_dir = self.animal_data_dir / "embeddings"
 
-        self.yolo_model_path = os.getenv("YOLO_MODEL_PATH", "yolov8n.pt")
+        self.yolo_model_path = os.getenv("YOLO_MODEL_PATH", str(self.project_root / "yolov8s.pt"))
         self.yolo_tracker_config = os.getenv("YOLO_TRACKER_CONFIG", "bytetrack.yaml")
         self.confidence_threshold = _float_env("CONFIDENCE_THRESHOLD", 0.35)
         self.low_confidence_alert_threshold = _float_env("LOW_CONFIDENCE_ALERT_THRESHOLD", 0.50)
@@ -42,7 +43,7 @@ class Settings:
         self.embedding_momentum = _float_env("EMBEDDING_MOMENTUM", 0.90)
         self.resnet_pretrained = _bool_env("RESNET_PRETRAINED", True)
 
-        self.enable_mongodb = _bool_env("ENABLE_MONGODB", True)
+        self.enable_mongodb = _bool_env("ENABLE_MONGODB", False)
         self.mongodb_uri = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
         self.mongodb_database = os.getenv("MONGODB_DATABASE", "livestock_monitoring")
         self.mongodb_timeout_ms = int(os.getenv("MONGODB_TIMEOUT_MS", "1500"))
@@ -57,11 +58,11 @@ class Settings:
         self.database_url = os.getenv("DATABASE_URL", f"sqlite:///{self.database_path.as_posix()}")
         self.upload_dir = self.project_root / "backend" / "data" / "uploads"
         self.reports_dir = self.project_root / "backend" / "data" / "reports"
-        self.secret_key = os.getenv("SECRET_KEY", "replace-this-with-a-secure-secret")
+        self.secret_key = os.getenv("SECRET_KEY") or secrets.token_urlsafe(48)
         self.jwt_algorithm = os.getenv("JWT_ALGORITHM", "HS256")
         self.access_token_expire_minutes = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "120"))
         self.admin_email = os.getenv("ADMIN_EMAIL", "admin@demo.com")
-        self.admin_password = os.getenv("ADMIN_PASSWORD", "Demo@123")
+        self.admin_password = os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(24)
 
         self.region_weights = {"full": 0.40, "nose": 0.30, "eyes": 0.20, "forehead": 0.10}
         self.animal_prefixes = {"Cow": "C", "Buffalo": "B", "Sheep": "S", "Other Animals": "O"}

@@ -1,0 +1,11 @@
+.venv
+.git
+monitor_data
+animal_data
+backend/data
+runs
+datasets
+__pycache__
+**/__pycache__
+.env
+screenshots

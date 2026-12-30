@@ -1,0 +1,3 @@
+PASS: audit valid synthetic dataset, class count, split paths
+PASS: audit cross-split exact duplicate
+PASS: audit invalid class and bounding box

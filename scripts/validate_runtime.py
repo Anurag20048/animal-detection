@@ -4,7 +4,7 @@ Usage from repository root:
     python scripts/validate_runtime.py
 
 The script always validates Python dependencies first. If YOLO_MODEL_PATH (or
-backend/yolov8n.pt) exists, it also loads the detector and runs one inference
+yolov8s.pt) exists, it also loads the detector and runs one inference
 on a synthetic image. Missing model weights are reported as NOT RUN rather
 than being treated as a successful model validation.
 """
@@ -47,13 +47,13 @@ def main() -> int:
 
     model_path = os.getenv("YOLO_MODEL_PATH", "").strip()
     if not model_path:
-        candidate = BACKEND / "yolov8n.pt"
+        candidate = ROOT / "yolov8s.pt"
         if candidate.exists():
             model_path = str(candidate)
 
     if not model_path:
         print("Model inference: NOT RUN")
-        print("Reason: no YOLO_MODEL_PATH or backend/yolov8n.pt was found.")
+        print("Reason: no YOLO_MODEL_PATH or yolov8s.pt was found.")
         return 0
 
     model = Path(model_path)
@@ -70,7 +70,7 @@ def main() -> int:
 
         detector = YOLOAnimalDetector(model_path=str(model))
         frame = np.zeros((320, 320, 3), dtype=np.uint8)
-        detections = detector.detect(frame)
+        detections = detector.predict_frame(frame, confidence_threshold=0.35)
         print("Model inference: PASS")
         print(f"Model: {model}")
         print(f"Detections returned on synthetic blank frame: {len(detections)}")

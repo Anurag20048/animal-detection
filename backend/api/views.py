@@ -363,17 +363,6 @@ def start_detection_view(request):
         source=camera_source,
         show_window=bool(payload.get("show_window", False)),
     )
-    if not runtime.video_streamer.is_running():
-        # Ensure the shared detector is loaded once, then use it for the video preview.
-        runtime.detection_service._ensure_models()
-        processor = FrameProcessor(
-            settings=runtime.settings,
-            animal_service=runtime.animal_service,
-            alert_service=runtime.alert_service,
-            detector=runtime.detection_service.detector,
-        )
-        runtime.video_streamer.start(camera_source=camera_source, frame_fn=processor.process_frame)
-
     return JsonResponse(res)
 
 
@@ -383,10 +372,6 @@ def stop_detection_view(request):
         return HttpResponse(status=405)
 
     runtime = get_runtime()
-    try:
-        runtime.video_streamer.stop()
-    except Exception:
-        pass
     return JsonResponse(runtime.detection_service.stop())
 
 
@@ -504,11 +489,11 @@ def video_feed_view(request):
     def iter_frames():
         last_ts = 0.0
         while True:
-            if not runtime.video_streamer.is_running():
+            if not runtime.detection_service.is_running():
                 time.sleep(0.1)
                 continue
-            jpg = runtime.video_streamer.get_latest_jpeg()
-            ts = runtime.video_streamer.get_latest_timestamp()
+            jpg = runtime.detection_service.get_latest_jpeg()
+            ts = runtime.detection_service.get_latest_timestamp()
             if jpg is None or ts == last_ts:
                 time.sleep(0.02)
                 continue
@@ -528,7 +513,7 @@ def latest_detection_image_view(request):
     if request.method != "GET":
         return HttpResponse(status=405)
 
-    jpg = get_runtime().video_streamer.get_latest_jpeg()
+    jpg = get_runtime().detection_service.get_latest_jpeg()
     if jpg is None:
         return HttpResponse(status=204)
     return HttpResponse(content=jpg, content_type="image/jpeg")
